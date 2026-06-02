@@ -135,3 +135,41 @@ STOP. Surface to the user:
 Round 0: overall_kill_score 28, one P0 (Brand Fabrication Auditor flagged a fabricated stat).
 
 Recommendation: `survivable-with-fixes`. Even though overall is below threshold, the P0 must be fixed. Ship-survivable does NOT apply when a P0 exists.
+
+## v1.1 Additions
+
+### A. Audience-weighted kill score (report BOTH, never replace MAX)
+
+The MAX rule is correct for "could any buyer be lost," but it lets a tiny-share persona drive the headline number.
+Compute and report TWO scores:
+
+```
+overall_kill_score          = MAX(adversary_kill_scores)               # worst-case, any buyer (unchanged)
+audience_weighted_kill_score = Σ (persona_kill_score × audience_share)  # over Tier A personas with a known share
+```
+
+- `audience_share` comes from `brand_context.audience_mix`. Tier B (mechanics) and Tier C (legal) are NOT in the
+  weighted sum (they are not a persona slice); they keep driving the MAX and P0 gating as before.
+- If `audience_mix` is unknown, report only MAX and stamp the header "unweighted (audience mix unknown)".
+- **P0 gating uses BOTH:** an issue is auto-P0 if it is critical, OR flagged by 3+ adversaries, OR raised by a persona
+  whose `audience_share >= 25%`. A critical-scored finding from a `<10%`-share persona with no mechanic/legal overlap
+  is **P1, not P0** (flag it, do not let it gate ship). State the share next to each persona finding.
+- Report both in the header: "Kill (worst-case): NN. Kill (audience-weighted): MM." Decisions key off MM; MM far
+  below NN is the signal that the harsh findings come from a minority segment.
+
+### B. Recommendation filter against vertical rules (run during synthesis)
+
+Before a `replacement` enters the report, test it against `brand_context.vertical_rules`. If a proposed fix would
+violate a hard rule (e.g., "add a named reviewer" where the vertical bans named testimonials), do ONE of:
+1. rewrite the replacement to a compliant equivalent ("add a 'Verified Patient' review, no name"), or
+2. if no compliant equivalent exists, drop the replacement and keep the issue with `replacement: "BLOCKED by vertical
+   rule <rule>; needs a category-legal alternative."`
+Never ship a recommendation that breaks a loaded rule. (Enforced again at Phase 4, Gate 9.)
+
+### C. Validation Plan (every report ends with one)
+
+Kill scores are a SIMULATED PRIOR, not measured performance. Convert that honesty into action: aggregate the
+mandatory `what_evidence_would_settle_the_question` from every P0 (and notable P1) into a single **Validation Plan**
+section: the concrete A/B tests + the metric that would confirm or refute each finding (CTR, click-to-quiz-start,
+bounce, refund/chargeback, retention), segmented by the persona/CTA the finding came from. If `perf_data` was loaded,
+note where a finding agrees or conflicts with real metrics. The report is a hypothesis set with a test plan, never a verdict.

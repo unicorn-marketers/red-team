@@ -86,6 +86,32 @@ The `elements_that_survive` section must use FACT framing only, never praise. Sc
 - "All testimonials cite a real customer name and a verified source."
 - "Compliance scanner found zero banned-stat violations."
 
+### Gate 9: Vertical-rule violation scan (v1.1)
+Every `replacement` / `proposed_alternative` is tested against `brand_context.vertical_rules`. If a recommendation
+would break a hard category rule, it is struck and either rewritten to a compliant equivalent or replaced with
+`"BLOCKED by vertical rule <rule>; needs a category-legal alternative."`
+
+**Strike on detection (examples, rule-dependent):**
+- "add a named reviewer / real customer name" when the vertical bans named testimonials (e.g., telehealth, ED, finance)
+- a claim, stat, or comparison the vertical's banned-claims list prohibits
+- removing a disclaimer the vertical requires
+- any fix that contradicts a loaded `vertical_rules` entry
+
+The skill must never recommend a fix that violates a rule it was told about. If `vertical_rules` is "none confirmed,"
+note in the header that recommendations were not vertical-filtered and may need a category check.
+
+### Gate 10: Over-trust / simulated-prior scan (v1.1)
+The report must not present simulated kill scores as measured fact, and must ship its test backlog.
+
+**Strike / require:**
+- Strike any phrasing that treats a kill score as performance ("this WILL bounce," "proven to lose," "X% will not
+  convert"). Reframe as a prior ("simulated objection strength NN; confirm via the Validation Plan").
+- The header MUST carry the simulated-prior caveat and BOTH scores (worst-case MAX + audience-weighted), or this gate fails.
+- Every P0 and P1 MUST have a populated `validation` field, and the report MUST end with an aggregated **Validation
+  Plan**. A report with P0s but no Validation Plan fails and regenerates.
+- If `audience_mix` was unknown, the header must say "unweighted (audience mix unknown)"; do not silently present a
+  single number as if weighted.
+
 ## Regeneration Protocol
 
 When a gate fails:

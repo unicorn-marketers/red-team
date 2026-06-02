@@ -186,3 +186,22 @@ Candidates flagged for future addition (encountered but not yet codified):
 - **Brand-Loyal-Already** (existing customer of a competitor, switching is mentally expensive)
 - **Resentful-Late-Adopter** (skipped the trend, now finally considering, defensive about being late)
 - **Authority-Seeker** (will only buy after an expert endorses, allergic to peer-only proof)
+
+## v1.1: Tag every dispatched persona with its audience share
+
+When the orchestrator selects the 3-6 `persona x variant` combinations, it now also reads
+`brand_context.audience_mix` and tags each dispatched persona with its `audience_share` (% of profitable traffic).
+
+```
+for each selected (persona x variant):
+    audience_share = brand_context.audience_mix.get(persona.slug, None)
+    pass audience_share into the subagent label AND into synthesis
+```
+
+Why: synthesis ([synthesis-protocol.md](synthesis-protocol.md) v1.1-A) weights the kill score by share, and P0
+gating treats a high-kill finding from a `>=25%`-share persona differently from a `<10%`-share persona. Without the
+tag, every persona votes equally and a minority objection can wrongly dominate the headline.
+
+Selection rule addition: still cover >=3 variants and >=2 personas, BUT ensure the **highest-audience-share
+persona is always dispatched** (you cannot leave the dominant buyer un-tested). If `audience_mix` is unknown, tag
+all as `audience_share: unknown`, dispatch as before, and the report runs unweighted with a header flag.

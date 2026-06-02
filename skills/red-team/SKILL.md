@@ -76,7 +76,20 @@ Skipping Phase 0 (brand detection) is the #1 failure mode. Critiquing client cop
 ### Phase 0: Detect (MUST run first)
 Detect the asset domain (page / creative / copy) AND the brand context (brand slug / external/unknown). Load the brand-specific voice guide, VOC, verified-claims library, and banned-stats list. Build a context brief: primary objective, ICP, claimed conversion job. If brand detection is ambiguous, ASK the user for the brand slug before dispatching adversaries. Never guess.
 
-**Full steps:** [references/brand-context-loader.md](references/brand-context-loader.md) and [references/domain-detection.md](references/domain-detection.md)
+**v1.1 also loads/asks in Phase 0 (before dispatch):**
+- **Audience mix**: `% of profitable traffic per persona` from the offer's Phase-1 research, so personas are
+  weighted, not equal-shouting. Absent: ASK once, or run unweighted with a header flag.
+- **Vertical rules**: the category's HARD rules (e.g., no real names, required disclaimers, banned claims).
+  If none are found in the brand/compliance files, **ASK the user explicitly before dispatching**: do not assume none.
+- **Compliance + perf data**: the brand's real compliance/banned-claims docs (Tier C loads these; it stays a
+  pre-filter, not the authority) and any real metrics (CPA/CVR/CTR) to anchor the simulated scores.
+
+**Phase 0.5 (creative / prompt-with-images only): Ground-truth extraction.** Before dispatch, extract the VERIFIED
+overlay text (OCR) + a structured visual description (people count/age/gender, product, layout) via
+[references/ground-truth-extraction.md](references/ground-truth-extraction.md), and pass it into every adversary so
+they reason from fact, not perception. A misread that contradicts ground truth is an invalid finding.
+
+**Full steps:** [references/brand-context-loader.md](references/brand-context-loader.md), [references/domain-detection.md](references/domain-detection.md), and [references/ground-truth-extraction.md](references/ground-truth-extraction.md)
 
 ### Phase 1: Roster (persona-variant matrix + conversion mechanics + safety net)
 
@@ -134,6 +147,16 @@ Cap at `--max-rounds` (default 4).
 14. **Zero em dashes in output.** Use commas, colons, or periods.
 15. **Verified evidence beats adversary opinion.** If an adversary claims a stat is fabricated, verify against the brand's verified-data sources before flagging as P0.
 16. **The skill is standalone trigger only.** Not auto-inserted into other workflows.
+17. **(v1.1) Kill scores are a SIMULATED PRIOR, never measured performance.** Report BOTH the worst-case MAX and the
+    audience-weighted score; carry the simulated-prior caveat in the header; never phrase a kill score as proven CVR.
+18. **(v1.1) Weight personas by audience share.** A high-kill finding from a `<10%`-share persona with no
+    mechanic/legal overlap is P1, not P0. Always dispatch the highest-share persona. Unknown mix -> run unweighted + flag.
+19. **(v1.1) Never recommend a fix that violates a loaded vertical rule.** Load/ask vertical rules in Phase 0; the
+    synthesizer + Phase 4 Gate 9 strike or rewrite any rule-violating replacement (e.g., "add a named reviewer" in a no-names vertical).
+20. **(v1.1) Ground-truth before perception (creative).** Extract verified overlay text + scene in Phase 0.5; a finding
+    that contradicts ground truth is invalid. If extraction is unavailable, say so in the header and downgrade image-perception findings.
+21. **(v1.1) Every report ends with a Validation Plan.** Each P0/P1 carries a `validation` field; the report aggregates
+    them into the test backlog that would confirm or refute the findings. Output is a hypothesis set, not a verdict.
 
 ## Domain Auto-Detection
 
@@ -165,7 +188,8 @@ Cap at `--max-rounds` (default 4).
 
 | File | Contents |
 |------|----------|
-| [references/brand-context-loader.md](references/brand-context-loader.md) | Phase 0 brand detection + voice/VOC/claims path lookup per brand |
+| [references/brand-context-loader.md](references/brand-context-loader.md) | Phase 0 brand detection + voice/VOC/claims path lookup per brand + (v1.1) audience mix, vertical rules, compliance/perf-data |
+| [references/ground-truth-extraction.md](references/ground-truth-extraction.md) | (v1.1) Phase 0.5 OCR + vision pre-pass so creative adversaries reason from verified facts, not misreads |
 | [references/domain-detection.md](references/domain-detection.md) | Path/MIME rules for auto-detection |
 | [references/adversary-roster-pages.md](references/adversary-roster-pages.md) | Landing-page roster: 4-6 persona-variant attacks + 3 conversion mechanics + 1 safety net |
 | [references/adversary-roster-creative.md](references/adversary-roster-creative.md) | Ad-creative roster: 3-5 persona thumb-stop attacks + 3 conversion mechanics + 1 safety net |
