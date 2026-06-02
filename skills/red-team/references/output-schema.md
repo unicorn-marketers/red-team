@@ -222,3 +222,46 @@ If a subagent submits praise language here, the self-check strikes it and regene
     rationale: It would convert better.
 ```
 Reasons rejected: vague location, "could probably be" softening, vague replacement, vague rationale, no named principle.
+
+## v1.1 Schema Additions
+
+### `kill_score` is a SIMULATED PRIOR, not measured performance
+Rename in all human-facing output to "simulated objection strength (0-100)" and never present it as measured CVR.
+The report header MUST carry this caveat verbatim:
+> "Kill scores are simulated buyer priors, not measured performance. Treat findings as a ranked hypothesis set;
+> confirm with the Validation Plan before acting on anything you cannot also reason your way to."
+
+### `what_evidence_would_settle_the_question` is now MANDATORY on every P0 and P1
+Previously only required inside `steelman_opposite`. Now every P0/P1 fail_point also carries a top-level
+`validation` field so it can be aggregated:
+```yaml
+validation:
+  metric: <the single metric that confirms/refutes this, e.g., "click-to-quiz-start rate by CTA variant">
+  test: <the concrete A/B or read, e.g., "split current vs fixed CTA on the 45-64 segment">
+  segment: <which persona/CTA/audience slice to read it on>
+```
+
+### Synthesizer report gains three fields
+```yaml
+red_team_report:
+  # ... existing fields ...
+  overall_kill_score: <MAX, worst-case any buyer>
+  audience_weighted_kill_score: <Sigma(persona_kill x audience_share), or "unweighted: audience mix unknown">
+  audience_mix_used: <the map applied, or "equal weights (unknown)">
+  vertical_rules_applied: <list of hard rules loaded/asked, or "none confirmed">
+  ground_truth_status: <"extracted (ocr+vision)" | "partial" | "unavailable: image findings model-perceived">
+  validation_plan:           # aggregated from every P0/P1 .validation
+    - issue_ref: <p0-1>
+      metric: <...>
+      test: <...>
+      segment: <...>
+  notes:
+    - <existing strategic notes>
+    - <data-calibration note if perf_data was loaded: where findings agree/conflict with real metrics>
+```
+
+### Final report ends with a "Validation Plan" + "How to read this report" header
+- Header states: detected brand + how; both kill scores (worst-case + audience-weighted); ground-truth status;
+  the simulated-prior caveat.
+- The report's last section is the Validation Plan (the test backlog). A report with P0s but no Validation Plan
+  fails Phase 4 Gate 10 and regenerates.

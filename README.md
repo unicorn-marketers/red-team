@@ -231,6 +231,21 @@ Suggested workflow: **build** > **/red-team** > **fix** > **/unicorn-page-review
 
 The [Unicorn Page Review Panel](https://github.com/unicorn-marketers/unicorn-page-review-panel) is another open-source Claude Code skill by the same team that scores pages across 15+ expert disciplines (copywriting, CRO, design, behavioral science, etc.) and is particularly useful for craft and compliance review after the conversion pre-mortem.
 
+## v1.1 (proposed via PR)
+
+Five additive fixes from production use in a regulated vertical (full notes in [CHANGELOG.md](CHANGELOG.md)):
+
+1. **Audience-weighted scoring**: personas are weighted by `% of profitable traffic`, so a niche objection no longer
+   shouts as loud as the dominant buyer. The report shows both worst-case (MAX) and audience-weighted kill scores.
+2. **Kill score = a simulated prior, not measured performance**: labeled as such, with a mandatory **Validation Plan**
+   (the A/B tests + metrics to confirm each finding) and an optional real-metrics calibration input.
+3. **Vertical-rule guardrail**: loads or asks the category's hard rules first, then strikes/rewrites any
+   recommendation that would break them (no more "add a named reviewer" in a no-names vertical).
+4. **Ground-truth pre-pass for images**: OCR + vision extract verified overlay text and scene before adversaries run,
+   so a misread can't become a finding. Optional helper: `skills/red-team/scripts/extract_ground_truth.py`.
+5. **Brand-aware Tier-C compliance**: the legal floor loads the brand's real compliance/banned-claims docs while
+   staying an explicit pre-filter, not the authority.
+
 ## Credits
 
 Built by Max Finn, President & Co-founder of [Unicorn Marketers](https://unicornmarketers.com). Follow on [X](https://x.com/maxwellfinn).
