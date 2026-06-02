@@ -68,10 +68,19 @@ Run BOTH and reconcile (text from OCR is authoritative for copy; vision is autho
    OCR is authoritative for the EXACT overlay words and the fine-print disclaimer, because vision
    models paraphrase text.
 
-2. **Vision pass (authoritative for the scene).** Send the image to a vision model (Gemini, GPT-4o,
-   Claude) with a structured prompt: "Return JSON: people[{approx_age_band, apparent_gender, dress,
-   setting}], product_present, product_description, layout_regions, dominant_colors, format_guess.
-   Do not read or paraphrase overlay text (OCR handles that). Count people exactly; if zero, say 0."
+2. **Vision pass (authoritative for the scene).**
+   - **PRIMARY: the orchestrator's own multimodal vision.** The orchestrator reads the image directly and fills the
+     scene fields. No external key, always available, and it is what establishes ground truth. (Most reliable pass:
+     external image keys get deprecated; the running model can always look at the image.)
+   - **SUPPLEMENT (optional): an external vision model** (Gemini / GPT-4o) via the helper, only if a working key is
+     available. A second opinion, not the source of truth. External keys are flaky: a model can return
+     `404 "no longer available"` overnight; the helper degrades gracefully and the orchestrator's own read stands.
+   - Structured prompt for either: "Return JSON: people[{approx_age_band, apparent_gender, dress, setting}],
+     product_present, product_description, layout_regions, dominant_colors, format_guess. Do not read or paraphrase
+     overlay text (OCR handles that). Count people exactly; if zero, say 0."
+   - **Not optional even with no tooling:** the orchestrator MUST look at the image and record the scene before
+     dispatch. The misread that motivated this reference (a 58-year-old man, or a woman on a man's testimonial,
+     mis-seen by a downstream subagent) is prevented by establishing the verified scene ONCE and passing it down.
 
 3. **Reconcile** into the single `ground_truth` object above. If OCR and vision disagree on people
    count or text, prefer OCR for text, vision for scene, and record the disagreement in `notes`.
@@ -97,10 +106,10 @@ a VERIFIED 50-60 male, not an imagined one. The Promise auditor quotes the VERIF
 
 ## Failure Modes
 
-1. **No OCR/vision tooling available.** Run adversaries anyway, but stamp the report header:
-   "Ground-truth extraction unavailable; image findings are model-perceived and may include misreads.
-   Verify any people/age/text claim against the asset." Downgrade image-perception fail_points to
-   medium confidence.
+1. **No OCR and no external vision key.** The orchestrator's own vision still runs the SCENE pass (it is always
+   available), so people/age/product are still established; only the exact-text OCR is degraded. Stamp the header:
+   "Overlay text is model-perceived (no OCR); scene established by orchestrator vision." Downgrade only the
+   text-quote fail_points (Promise/compliance), not the scene/recognition findings. Never skip the scene pass.
 2. **OCR returns garbled text.** Keep the vision scene description, mark `overlay_text` as
    "low-confidence" so the Promise/compliance adversaries flag rather than assert.
 3. **Ground truth contradicts a brand fact** (e.g., wrong product color): that is itself a finding,
